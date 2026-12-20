@@ -1,6 +1,6 @@
 # In.Instagram setup and release guide
 
-**Hudor Visual · v26.12.20.01 · version 1.0 · iPhone and iPad · iOS 17 or later**
+**Hudor Visual · v26.12.20.02 · version 1.0 · iPhone and iPad · iOS 17 or later**
 
 For the fastest test on a Mac, follow section 1. For a real iPhone using Codemagic, complete sections 2–7. You can start with files from an Instagram export. Add section 8 for live links to your own professional posts, then complete sections 9–10 before publication.
 
@@ -29,7 +29,7 @@ The workflow label and Apple integration are separate. The API key can be shared
 
 1. On a Mac, open the [repository](https://github.com/hudorvis/HV-In.Instagram), choose **Code → Download ZIP**, unzip it and open `InInstagram.xcodeproj`. Alternatively clone with the command below. There is no dependency installation.
 2. Choose **InInstagram-Local** in the top toolbar, choose an iPhone simulator and press **Run**. Under **Product → Scheme → Edit Scheme → Run → Options**, confirm **StoreKit Configuration** points to `Local.storekit`. Reselect that file if needed.
-3. Confirm that both products display. Choose **Start 14-day Trial** and approve the simulated free purchase. This scheme uses a sample Australian price of A$9.99. Change the real price in App Store Connect.
+3. A new installation opens the Download screen. Choose **14 Days of Full Access** to view both products. Choose **Start 14-day Trial** and approve the simulated free purchase. This scheme uses a sample Australian price of A$9.99. Change the real price in App Store Connect.
 4. Import photos and videos from Files. On a simulator, drag files from the Mac into the Files app or copy them to a Files location available to the simulator. Follow the checks in section 7.
 5. In Settings choose the one-off unlock. In Xcode open **Debug → StoreKit → Manage Transactions** to inspect, refund or delete test purchases. Delete both transactions to reset the local test. Test behaviour with a clean launch.
 6. Switch to **InInstagram** before testing real App Store Connect sandbox products. Codemagic uses this release scheme. The test catalogue is excluded from the app bundle.
@@ -188,7 +188,11 @@ Preview and save photos and videos from your own connected Instagram professiona
 
 **Suggested review notes for a configured, authorised build**
 
-> Select Start 14-day Trial to activate full access. Full Access is a separate non-consumable and can be purchased during the trial in Settings. Restore Purchases is available on the purchase screen and in Settings. Use the supplied test professional account to connect and paste its own post link. Select Save to add a source file to Photos, or select Files in Settings. A local import path is available without Instagram sign-in. The trial stops after 14 days and never automatically bills the customer.
+> On Download, tap 14 Days of Full Access and then Start 14-day Trial to activate full access. Full Access is a separate non-consumable and can be purchased during the trial in Settings. Restore Purchases is available on the purchase screen and in Settings. Use the supplied test professional account to connect and paste its own post link. Select Save to add a source file to Photos, or select Files in Settings. A local import path is available without Instagram sign-in. After expiry choose Purchase App for permanent access. No automatic charge is made.
+
+## Launch and purchase behaviour
+
+New users can open the main screen and Settings before activation. Selecting Import or Paste Link opens the same offer as the trial button. Media access begins after a verified trial or purchase. Active trials and paid users go straight to the app. After expiry, Purchase App and Restore Purchases remain visible. If no price appears, Purchase App first retries the lookup without charging. Once the local price appears, tap again to open Apple’s purchase confirmation. Retry App Store also refreshes missing products. Customers with an active trial can purchase early from Settings.
 
 ## Troubleshooting
 

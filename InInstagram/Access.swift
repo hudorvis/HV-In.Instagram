@@ -12,6 +12,10 @@ final class Access: ObservableObject {
     @Published private(set) var isBusy = false
     @Published private(set) var message: String?
 
+    var options: StoreOptions {
+        StoreOptions(status: status, hasTrial: trialProduct != nil, hasFull: fullProduct != nil)
+    }
+
     private var refreshGeneration = 0
     private var latestObservedDate = Date.distantPast
 
@@ -95,10 +99,20 @@ final class Access: ObservableObject {
         await pricing
     }
 
+    // A retry only obtains the local price. Require a second, priced tap before payment.
+    func purchaseFullAccess() async {
+        guard options.showsPurchase, !isBusy else { return }
+        guard let fullProduct else {
+            await retry()
+            return
+        }
+        await purchase(fullProduct)
+    }
+
     func purchase(_ product: Product) async {
         guard !isBusy, status != .checking, status != .unlocked else { return }
         if product.id == Self.trialID {
-            guard status == .ready, product.price == .zero, fullProduct != nil else { return }
+            guard options.canStartTrial, product.price == .zero else { return }
         } else {
             guard product.id == Self.fullID else { return }
         }

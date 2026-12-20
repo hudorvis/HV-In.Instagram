@@ -10,12 +10,50 @@ enum AccessStatus: Equatable {
         return now < end ? .trial(end) : .expired
     }
 
-    var allowed: Bool {
+    var allowed: Bool { allowsMedia(at: Date()) }
+
+    enum Screen: Equatable { case checking, home, expired }
+
+    func screen(at now: Date) -> Screen {
+        switch self {
+        case .checking: return .checking
+        case .ready, .unlocked: return .home
+        case .trial(let end): return now < end ? .home : .expired
+        case .expired: return .expired
+        }
+    }
+
+    // Home is visible before activation. Only verified access enables media operations.
+    func allowsMedia(at now: Date) -> Bool {
         switch self {
         case .unlocked: return true
-        case .trial(let end): return Date() < end
+        case .trial(let end): return now < end
         default: return false
         }
+    }
+}
+
+struct StoreOptions {
+    let status: AccessStatus
+    let hasTrial: Bool
+    let hasFull: Bool
+
+    var showsTrial: Bool { status == .ready }
+    var showsPurchase: Bool { status != .unlocked && status != .checking }
+    var canStartTrial: Bool { showsTrial && hasTrial && hasFull }
+    var needsProducts: Bool { showsPurchase && (!hasFull || (showsTrial && !hasTrial)) }
+
+    var unavailableReason: String? {
+        guard needsProducts else { return nil }
+        if !hasFull && showsTrial && !hasTrial {
+            return "The App Store hasn’t returned the trial or purchase price. Please retry."
+        }
+        if !hasFull {
+            return showsTrial
+                ? "The purchase price is unavailable. We need to show it before you start the free trial."
+                : "The App Store hasn’t returned the price. Tap Purchase App to check again."
+        }
+        return "The free trial is unavailable from the App Store. You can retry or purchase the app."
     }
 }
 

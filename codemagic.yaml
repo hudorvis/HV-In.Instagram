@@ -19,7 +19,7 @@ workflows:
       - name: Confirm In.Instagram source revision
         script: |
           set -e
-          echo "Expected revision: In.Instagram v26.12.20.01"
+          echo "Expected revision: In.Instagram v26.12.20.02"
           test -f "$CM_BUILD_DIR/InInstagram/ContentView.swift"
           test -f "$CM_BUILD_DIR/InInstagram/PrivacyInfo.xcprivacy"
           test -d "$CM_BUILD_DIR/InInstagram.xcodeproj"

@@ -1,12 +1,12 @@
 # In.Instagram
 
-Hudor Visual · iOS and iPadOS 17+ · v26.12.20.01 · 1.0
+Hudor Visual · iOS and iPadOS 17+ · v26.12.20.02 · 1.0
 
 [Setup, signing, TestFlight and submission guide](docs/Setup.md) · [Build results](https://github.com/hudorvis/HV-In.Instagram/actions) · [Support](https://github.com/hudorvis/HV-In.Instagram/issues)
 
 ## First run
 
-Open `InInstagram.xcodeproj` with Xcode. Run the **InInstagram-Local** scheme for simulated StoreKit products. Select **Start 14-day Trial** and import photos or videos from Files. Select **InInstagram** for sandbox or distribution. The Codemagic workflow **HV-In.Instagram** uses the existing **In.Sync** team API integration and needs a new App Store Connect profile for `au.h-v.in.instagram`.
+Open `InInstagram.xcodeproj` with Xcode. Run the **InInstagram-Local** scheme for simulated StoreKit products. On the Download screen tap **14 Days of Full Access**, then **Start 14-day Trial** and import photos or videos from Files. Select **InInstagram** for sandbox or distribution. The Codemagic workflow **HV-In.Instagram** uses the existing **In.Sync** team API integration and needs a new App Store Connect profile for `au.h-v.in.instagram`.
 
 ## Media sources
 

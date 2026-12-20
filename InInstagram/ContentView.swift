@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var link = ""
     @State private var index = 0
     @State private var loadedLink = ""
+    @State private var showOffer = false
     @State private var importing = false
     @State private var settings = false
     @State private var full = false
@@ -61,12 +62,25 @@ struct ContentView: View {
         .onChange(of: awake, initial: true) { _, _ in updateSleep() }
         .onChange(of: phase) { _, _ in updateSleep() }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .sheet(isPresented: $showOffer) {
+            TrialSheet()
+        }
+        .onChange(of: access.status) { _, status in
+            if status != .ready { showOffer = false }
+            if status == .ready {
+                full = false
+                media.stop()
+                media.clearPreview()
+                login.disconnect()
+                link = ""
+            }
+        }
         .sheet(isPresented: $settings) {
             SettingsView(login: login, palette: $palette, awake: $awake, files: $toFiles)
                 .presentationDetents([.large])
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.image, .movie], allowsMultipleSelection: true) { result in
-            if case .success(let files) = result, !files.isEmpty {
+            if case .success(let files) = result, !files.isEmpty, access.status.allowed {
                 index = 0
                 filter = .all
                 loadedLink = ""
@@ -124,7 +138,19 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if page == .history { history }
+        if access.status == .ready {
+            VStack(spacing: 14) {
+                Ring(symbol: "photo.on.rectangle.angled", palette: palette)
+                    .frame(maxWidth: 290, maxHeight: 290).padding(6)
+                Button { presentOffer() } label: {
+                    HStack {
+                        Text("14 Days of Full Access").font(.headline)
+                        Image(systemName: "chevron.right").font(.footnote.bold())
+                    }.padding(.vertical, 6)
+                }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(palette.left)
+                    .accessibilityHint("View free trial and purchase options")
+            }
+        } else if page == .history { history }
         else if let progress = media.progress {
             VStack(spacing: 16) {
                 ProgressView(progress).tint(palette.left)
@@ -185,9 +211,15 @@ struct ContentView: View {
         }
     }
 
+    private func presentOffer() {
+        typing = false
+        showOffer = true
+    }
+
     private func load() {
         typing = false
         guard !media.busy else { return }
+        guard access.status.allowed else { presentOffer(); return }
         guard let post = PostLink(link) else {
             media.message = "Use a direct instagram.com/p/ or /reel/ link."
             return
@@ -214,7 +246,12 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var actions: some View {
-        if page == .history {
+        if page == .history && access.status == .ready {
+            VStack {
+                Button("Restore Purchases") { Task { await access.restore() } }.disabled(access.isBusy)
+                if let message = access.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+            }.padding(.vertical, 10)
+        } else if page == .history {
             Button("Clear History", systemImage: "trash", role: .destructive) { clearing = true }
                 .disabled(media.records.isEmpty).padding(.vertical, 10)
         } else {
@@ -222,7 +259,7 @@ struct ContentView: View {
                 if let message = media.message {
                     Text(message).multilineTextAlignment(.center).font(.footnote).foregroundStyle(.secondary)
                 }
-                if !media.items.isEmpty {
+                if access.status.allowed && !media.items.isEmpty {
                     HStack {
                         if hasLinks { Button("Files", systemImage: "folder") { importing = true } }
                         Spacer()
@@ -236,6 +273,7 @@ struct ContentView: View {
                 HStack(spacing: 0) {
                     Button {
                         typing = false
+                        guard access.status.allowed else { presentOffer(); return }
                         if hasLinks { paste() } else { importing = true }
                     } label: {
                         Label(hasLinks ? "Paste Link" : "Import", systemImage: hasLinks ? "clipboard" : "folder")
@@ -258,7 +296,28 @@ struct ContentView: View {
     private func save(_ items: [Item]) { media.save(items, toFiles: toFiles, access: access) }
 }
 
+struct TrialSheet: View {
+    @EnvironmentObject var access: Access
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            PurchaseView(expired: false)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { dismiss() }
+                    }
+                }
+        }
+        .onChange(of: access.status) { _, status in
+            if status != .ready { dismiss() }
+        }
+    }
+}
+
 struct SettingsView: View {
+    @State private var showOffer = false
     @State private var privacy = false
     @ObservedObject var login: Connection
     @Binding var palette: PaletteChoice
@@ -270,7 +329,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if Connection.origin != nil {
+                if Connection.origin != nil && access.status.allowed {
                     Section("Instagram") {
                         if login.token != nil {
                             Button("Disconnect", role: .destructive) { login.disconnect() }
@@ -299,7 +358,11 @@ struct SettingsView: View {
                         LabeledContent("Trial ends", value: end.formatted(date: .abbreviated, time: .shortened))
                         Text("\(max(0, Int(ceil(end.timeIntervalSinceNow / 86400)))) days remaining")
                         UnlockButton()
-                    } else {
+                    } else if access.status == .ready {
+                        Button("14 Days of Full Access") { showOffer = true }
+                            .sheet(isPresented: $showOffer) { TrialSheet() }
+                        UnlockButton()
+                    } else if access.status == .unlocked {
                         Label("Full access", systemImage: "checkmark.seal.fill").foregroundStyle(palette.right)
                     }
                     RestoreControls()
@@ -307,7 +370,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("In.Instagram", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))")
                     Button("Privacy policy") { privacy = true }.sheet(isPresented: $privacy) { PrivacyView() }
-                    LabeledContent("Hudor Visual", value: "v26.12.20.01")
+                    LabeledContent("Hudor Visual", value: "v26.12.20.02")
                 }
             }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }

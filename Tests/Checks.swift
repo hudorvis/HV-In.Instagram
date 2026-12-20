@@ -4,6 +4,33 @@ import Foundation
     static func main() async throws {
         let t = Date(timeIntervalSince1970: 1_800_000_000)
         let end = t.addingTimeInterval(1_209_600)
+        precondition(AccessStatus.checking.screen(at: t) == .checking)
+        precondition(AccessStatus.ready.screen(at: t) == .home)
+        precondition(!AccessStatus.ready.allowsMedia(at: t))
+        precondition(AccessStatus.trial(end).screen(at: t) == .home)
+        precondition(AccessStatus.trial(end).allowsMedia(at: t))
+        precondition(AccessStatus.trial(end).screen(at: end) == .expired)
+        precondition(!AccessStatus.trial(end).allowsMedia(at: end))
+        precondition(AccessStatus.expired.screen(at: t) == .expired)
+        precondition(!AccessStatus.expired.allowsMedia(at: t))
+        precondition(AccessStatus.unlocked.screen(at: end) == .home)
+        precondition(AccessStatus.unlocked.allowsMedia(at: end))
+        for trial in [false, true] {
+            for full in [false, true] {
+                let first = StoreOptions(status: .ready, hasTrial: trial, hasFull: full)
+                precondition(first.showsTrial && first.showsPurchase)
+                precondition(first.canStartTrial == (trial && full))
+                precondition((first.unavailableReason == nil) == (trial && full))
+                for status in [AccessStatus.expired, .trial(end)] {
+                    let options = StoreOptions(status: status, hasTrial: trial, hasFull: full)
+                    precondition(options.showsPurchase && !options.showsTrial && !options.canStartTrial)
+                    precondition(options.needsProducts == !full)
+                }
+                let paid = StoreOptions(status: .unlocked, hasTrial: trial, hasFull: full)
+                precondition(!paid.needsProducts && !paid.showsTrial && !paid.showsPurchase)
+            }
+        }
+        print("Launch screens, trial boundaries and purchase visibility with missing products passed.")
         precondition(AccessStatus.resolve(unlocked: false, start: nil, now: t) == .ready)
         precondition(AccessStatus.resolve(unlocked: false, start: t, now: t) == .trial(end))
         precondition(AccessStatus.resolve(unlocked: false, start: t, now: end.addingTimeInterval(-1)) == .trial(end))

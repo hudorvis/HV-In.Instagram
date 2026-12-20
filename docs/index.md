@@ -16,6 +16,6 @@ If you see **Connect Instagram**, sign in to your own Business or Creator accoun
 
 ## Access and recovery
 
-Your trial starts when you confirm the free trial in the App Store. It lasts 14 days and never charges you automatically. Full Access is a single purchase. Sign in with the same App Store account and choose Restore Purchases to recover access.
+On Download tap **14 Days of Full Access** to see the trial and Purchase App options. Your trial starts when you confirm the free trial in the App Store. It lasts 14 days and never charges you automatically. Full Access is a single purchase. Sign in with the same App Store account and choose Restore Purchases to recover access.
 
 [Privacy policy and deletion instructions](privacy.html)

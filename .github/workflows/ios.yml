@@ -1,0 +1,19 @@
+name: iOS checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check access policy, links and media selection
+        run: |
+          xcrun --sdk macosx swiftc InInstagram/Models.swift Tests/Checks.swift -o "$RUNNER_TEMP/check"
+          "$RUNNER_TEMP/check"

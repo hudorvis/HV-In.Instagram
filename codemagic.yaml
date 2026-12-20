@@ -1,0 +1,84 @@
+workflows:
+  in-instagram:
+    name: HV-In.Instagram
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    integrations:
+      # Reuse the existing Codemagic Apple Developer Portal/App Store Connect API-key integration created for In.Sync.
+      app_store_connect: In.Sync
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: au.h-v.in.instagram
+      vars:
+        BUNDLE_ID: "au.h-v.in.instagram"
+        XCODE_PROJECT: "InInstagram.xcodeproj"
+        XCODE_SCHEME: "InInstagram"
+      xcode: latest
+    scripts:
+      - name: Confirm In.Instagram source revision
+        script: |
+          set -e
+          echo "Expected revision: In.Instagram v26.12.20.01"
+          test -f "$CM_BUILD_DIR/InInstagram/ContentView.swift"
+          test -f "$CM_BUILD_DIR/InInstagram/PrivacyInfo.xcprivacy"
+          test -d "$CM_BUILD_DIR/InInstagram.xcodeproj"
+          grep -q "au.h-v.in.instagram" "$CM_BUILD_DIR/InInstagram.xcodeproj/project.pbxproj"
+          echo "In.Instagram source revision confirmed."
+      - name: Validate trial, links and media selection
+        script: |
+          set -eu
+          xcrun --sdk macosx swiftc InInstagram/Models.swift Tests/Checks.swift -o "$TMPDIR/ininstagram-checks"
+          "$TMPDIR/ininstagram-checks"
+      - name: Configure optional Meta login
+        script: |
+          set -eu
+          if [ -n "${HV_LOGIN_ORIGIN:-}" ]; then
+            printf '%s\n' "$HV_LOGIN_ORIGIN" | grep -Eq '^https://[a-zA-Z0-9.-]+$'
+            plutil -replace HVLoginOrigin -string "$HV_LOGIN_ORIGIN" InInstagram/Info.plist
+          fi
+          if [ -n "${HV_GRAPH_VERSION:-}" ]; then
+            printf '%s\n' "$HV_GRAPH_VERSION" | grep -Eq '^v[0-9]+\.[0-9]+$'
+            plutil -replace HVGraphVersion -string "$HV_GRAPH_VERSION" InInstagram/Info.plist
+          fi
+      - name: Apply Apple signing files
+        script: xcode-project use-profiles
+      - name: Assign Codemagic build number
+        script: |
+          cd "$CM_BUILD_DIR"
+          set -eu
+          agvtool new-version -all "${BUILD_NUMBER:?Codemagic build number required}"
+      - name: Build signed In.Instagram IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$CM_BUILD_DIR/$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+      - name: Validate exported In.Instagram IPA
+        script: |
+          set -e
+          IPA_PATH=$(find "$CM_BUILD_DIR/build/ios/ipa" -name '*.ipa' -print -quit)
+          test -n "$IPA_PATH"
+          VERIFY_DIR=$(mktemp -d)
+          unzip -q "$IPA_PATH" -d "$VERIFY_DIR"
+          APP_PATH=$(find "$VERIFY_DIR"/Payload -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP_PATH"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist")
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          test "$BUNDLE_ID" = "au.h-v.in.instagram"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")" = "$BUILD_NUMBER"
+          test -n "$EXECUTABLE"
+          test -f "$APP_PATH/$EXECUTABLE"
+          echo "Bundle identifier: $BUNDLE_ID"
+          echo "Bundle executable: $EXECUTABLE"
+          echo "IPA preflight validation passed."
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+

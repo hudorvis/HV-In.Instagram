@@ -17,3 +17,6 @@ jobs:
         run: |
           xcrun --sdk macosx swiftc InInstagram/Models.swift Tests/Checks.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
+      - name: Build without signing
+        run: |
+          xcodebuild -project InInstagram.xcodeproj -scheme InInstagram -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

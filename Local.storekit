@@ -1,0 +1,57 @@
+{
+  "identifier": "7B301F20-87FF-49B2-A888-B3060FE9788E",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.00",
+      "familyShareable": false,
+      "internalID": "6200000001",
+      "localizations": [
+        {
+          "description": "Try all features for 14 days. No automatic charge.",
+          "displayName": "14-day Trial",
+          "locale": "en_AU"
+        },
+        {
+          "description": "Try all features for 14 days. No automatic charge.",
+          "displayName": "14-day Trial",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "au.h-v.in.instagram.trial",
+      "referenceName": "14-day Trial",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6200000002",
+      "localizations": [
+        {
+          "description": "Unlock all features with a one-off purchase.",
+          "displayName": "Full Access",
+          "locale": "en_AU"
+        },
+        {
+          "description": "Unlock all features with a one-off purchase.",
+          "displayName": "Full Access",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "au.h-v.in.instagram.full",
+      "referenceName": "Full Access",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_AU",
+    "_storefront": "AUS",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

@@ -1,7 +1,7 @@
 import Foundation
 
 @main struct Checks {
-    static func main() {
+    static func main() async throws {
         let t = Date(timeIntervalSince1970: 1_800_000_000)
         let end = t.addingTimeInterval(1_209_600)
         precondition(AccessStatus.resolve(unlocked: false, start: nil, now: t) == .ready)
@@ -24,6 +24,30 @@ import Foundation
         }
         let picked = SaveSelection.unique([item("a"),item("b"),item("b")], saved: ["a"])
         precondition(picked.map(\.fingerprint) == ["b"])
+        let post = PostLink("https://www.instagram.com/p/ABC/")!
+        let photo = URL(string: "https://scontent.cdninstagram.com/a.jpg")!
+        let video = URL(string: "https://cdn.fbcdn.net/b.mp4")!
+        let paging = GraphPage.Paging(cursors: .init(after: "next"), next: "https://example.org")
+        let requests = try await InstagramAPI.resolve(post) { path, _, after in
+            if path == "me/media" {
+                if after == nil { return GraphPage(data: [], paging: paging) }
+                precondition(after == "next")
+                return GraphPage(data: [.init(id: "12", permalink: post.url.absoluteString, media_type: "CAROUSEL_ALBUM", media_url: nil)], paging: nil)
+            }
+            precondition(path == "12/children")
+            return GraphPage(data: [.init(id: "10", permalink: nil, media_type: "IMAGE", media_url: photo),
+                                    .init(id: "11", permalink: nil, media_type: "VIDEO", media_url: video)], paging: nil)
+        }
+        precondition(requests == [photo, video])
+        for unsafe in ["https://example.org/other", "https://fbcdn.net.evil.org/movie", "http://cdninstagram.com/media"] {
+            do {
+                _ = try await InstagramAPI.resolve(post) { _, _, _ in
+                    GraphPage(data: [.init(id: "2", permalink: post.url.absoluteString, media_type: "IMAGE", media_url: URL(string: unsafe))], paging: nil)
+                }
+                preconditionFailure("Untrusted media URL")
+            } catch is Notice {}
+        }
+        print("Carousel order, page cursors and CDN restrictions passed.")
         print("Trial, restore-date policy, links, geometry, filters and duplicates passed.")
     }
 }

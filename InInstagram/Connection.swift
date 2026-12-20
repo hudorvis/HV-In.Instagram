@@ -44,6 +44,7 @@ final class Connection: NSObject, ObservableObject, ASWebAuthenticationPresentat
                 guard let url, url.host == "login",
                       let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
                       let code = query.first(where: { $0.name == "code" })?.value,
+                      let proof = query.first(where: { $0.name == "proof" })?.value,
                       let state = query.first(where: { $0.name == "state" })?.value,
                       state.hasPrefix(challenge + ".") else {
                     self.error = "Sign-in cancelled or not authorised."
@@ -53,7 +54,7 @@ final class Connection: NSObject, ObservableObject, ASWebAuthenticationPresentat
                     var request = URLRequest(url: origin.appendingPathComponent("exchange"))
                     request.httpMethod = "POST"
                     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    request.httpBody = try JSONEncoder().encode(["code":code, "verifier":verifier, "state":state])
+                    request.httpBody = try JSONEncoder().encode(["code":code, "verifier":verifier, "state":state, "proof":proof])
                     let (data, response) = try await InstagramAPI.session.data(for: request)
                     struct Reply: Decodable { let access_token: String }
                     guard (response as? HTTPURLResponse)?.statusCode == 200,

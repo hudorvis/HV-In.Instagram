@@ -35,6 +35,7 @@
 		B1000000000000000000000A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B1000000000000000000000B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B1000000000000000000000C /* In.Instagram.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "In.Instagram.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B1000000000000000000000E /* Local.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.storekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,7 +43,7 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		D10000000000000000000001 = {isa = PBXGroup; children = (D10000000000000000000002 /* InInstagram */, D10000000000000000000003 /* Products */); sourceTree = "<group>"; };
+		D10000000000000000000001 = {isa = PBXGroup; children = (B1000000000000000000000E /* Local.storekit */, D10000000000000000000002 /* InInstagram */, D10000000000000000000003 /* Products */); sourceTree = "<group>"; };
 		D10000000000000000000002 /* InInstagram */ = {isa = PBXGroup; path = InInstagram; sourceTree = "<group>"; children = (
 			B10000000000000000000001 /* InInstagramApp.swift */,
 			B10000000000000000000020 /* Access.swift */,

@@ -10,6 +10,7 @@ import SwiftUI
 actor MediaReader {
     private let fm = FileManager.default
     private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("InMedia", isDirectory: true)
+    init() { try? FileManager.default.removeItem(at: scratch) }
 
     func reset() { try? fm.removeItem(at: scratch) }
 

@@ -58,21 +58,27 @@ enum InstagramAPI {
     }
 
     static func sources(_ link: PostLink, token: String) async throws -> [URL] {
+        try await resolve(link) { path, fields, cursor in
+            try await page(path, fields: fields, after: cursor, token: token)
+        }
+    }
+
+    static func resolve(_ link: PostLink, fetch: (String, String, String?) async throws -> GraphPage) async throws -> [URL] {
         var cursor: String?
         for _ in 0..<20 {
             try Task.checkCancellation()
-            let posts = try await page("me/media", fields: "id,permalink,media_type,media_url", after: cursor, token: token)
+            let posts = try await fetch("me/media", "id,permalink,media_type,media_url", cursor)
             if let match = posts.data.first(where: { PostLink($0.permalink ?? "")?.code == link.code }) {
                 var media = [match]
                 if match.media_type == "CAROUSEL_ALBUM" {
                     guard !match.id.isEmpty, match.id.allSatisfy(\.isNumber) else { throw Notice("Invalid carousel identifier.") }
                     media = []
                     var childCursor: String?
-                    for _ in 0..<10 {
-                        let children = try await page("\(match.id)/children", fields: "id,media_type,media_url", after: childCursor, token: token)
+                    for number in 0..<10 {
+                        let children = try await fetch("\(match.id)/children", "id,media_type,media_url", childCursor)
                         media += children.data
                         guard children.paging?.next != nil else { break }
-                        guard let after = children.paging?.cursors?.after, after != childCursor else {
+                        guard number < 9, let after = children.paging?.cursors?.after, after != childCursor else {
                             throw Notice("Instagram returned an incomplete carousel.")
                         }
                         childCursor = after

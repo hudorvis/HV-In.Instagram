@@ -15,6 +15,7 @@ struct ContentView: View {
     @State private var filter = Filter.all
     @State private var link = ""
     @State private var index = 0
+    @State private var loadedLink = ""
     @State private var importing = false
     @State private var settings = false
     @State private var full = false
@@ -50,6 +51,12 @@ struct ContentView: View {
         }
         .background(InTheme.background.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.18), value: page)
+        .onChange(of: link) { _, newValue in
+            if !loadedLink.isEmpty && newValue != loadedLink && !media.busy {
+                loadedLink = ""
+                if !media.items.isEmpty { media.clearPreview() }
+            }
+        }
         .onChange(of: filter) { _, _ in index = 0 }
         .onChange(of: awake, initial: true) { _, _ in updateSleep() }
         .onChange(of: phase) { _, _ in updateSleep() }
@@ -62,6 +69,7 @@ struct ContentView: View {
             if case .success(let files) = result, !files.isEmpty {
                 index = 0
                 filter = .all
+                loadedLink = ""
                 link = ""
                 media.load(files: files)
             } else if case .failure = result {
@@ -191,7 +199,8 @@ struct ContentView: View {
         }
         index = 0
         filter = .all
-        link = post.url.absoluteString
+        loadedLink = post.url.absoluteString
+        link = loadedLink
         media.load(link: post, token: token)
     }
 
@@ -264,6 +273,7 @@ struct SettingsView: View {
                     Section("Instagram") {
                         if login.token != nil {
                             Button("Disconnect", role: .destructive) { login.disconnect() }
+                            .buttonStyle(.borderless)
                         } else {
                             Button("Connect Instagram") { login.connect() }.disabled(login.busy)
                         }

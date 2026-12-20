@@ -28,7 +28,7 @@ workflows:
       - name: Validate trial, links and media selection
         script: |
           set -eu
-          xcrun --sdk macosx swiftc InInstagram/Models.swift Tests/Checks.swift -o "$TMPDIR/ininstagram-checks"
+          xcrun --sdk macosx swiftc InInstagram/Models.swift InInstagram/InstagramAPI.swift Tests/Checks.swift -o "$TMPDIR/ininstagram-checks"
           "$TMPDIR/ininstagram-checks"
       - name: Configure optional Meta login
         script: |

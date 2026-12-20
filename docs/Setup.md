@@ -1,6 +1,6 @@
 # In.Instagram setup and release guide
 
-**Hudor Visual · v26.12.20.02 · version 1.0 · iPhone and iPad · iOS 17 or later**
+**Hudor Visual · v26.12.20.03 · version 1.0 · iPhone and iPad · iOS 17 or later**
 
 For the fastest test on a Mac, follow section 1. For a real iPhone using Codemagic, complete sections 2–7. You can start with files from an Instagram export. Add section 8 for live links to your own professional posts, then complete sections 9–10 before publication.
 

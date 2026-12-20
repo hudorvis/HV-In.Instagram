@@ -370,7 +370,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("In.Instagram", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))")
                     Button("Privacy policy") { privacy = true }.sheet(isPresented: $privacy) { PrivacyView() }
-                    LabeledContent("Hudor Visual", value: "v26.12.20.02")
+                    LabeledContent("Hudor Visual", value: "v26.12.20.03")
                 }
             }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }

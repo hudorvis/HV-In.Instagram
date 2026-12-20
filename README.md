@@ -1,6 +1,6 @@
 # In.Instagram
 
-Hudor Visual · iOS and iPadOS 17+ · v26.12.20.02 · 1.0
+Hudor Visual · iOS and iPadOS 17+ · v26.12.20.03 · 1.0
 
 [Setup, signing, TestFlight and submission guide](docs/Setup.md) · [Build results](https://github.com/hudorvis/HV-In.Instagram/actions) · [Support](https://github.com/hudorvis/HV-In.Instagram/issues)
 

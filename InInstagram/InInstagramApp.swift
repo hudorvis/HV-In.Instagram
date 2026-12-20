@@ -7,7 +7,8 @@ struct InInstagramApp: App {
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
-            Group {
+            // Keep StoreKit tasks on one stable parent when the licence changes screens.
+            ZStack {
                 switch access.status.screen(at: Date()) {
                 case .checking:
                     ProgressView("Checking purchases…")

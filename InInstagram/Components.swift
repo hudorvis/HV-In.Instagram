@@ -43,3 +43,30 @@ struct SegmentedPill<Option: Identifiable & Equatable>: View {
     }
 }
 
+struct PrivacyView: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Hudor Visual · In.Instagram").font(.headline)
+                    Text("Media and history").font(.title3.bold())
+                    Text("You choose the files. Previews are made on this device. The app requests permission to add items to Photos when you save. It does not scan your Photos library. Files providers and iCloud may sync saved copies under your own settings.")
+                    Text("Photos history holds up to 500 local thumbnails, file fingerprints, details, post links and save dates. Clear History removes this index without touching saved files. Clear removes the current preview. Deleting the app removes local app data.")
+                    Text("Purchases").font(.title3.bold())
+                    Text("Apple handles payments and provides signed transactions to check your trial and unlock. Removing this app does not erase your App Store transactions. The app has no third-party analytics or advertising SDK.")
+                    if Connection.origin != nil {
+                        Text("Optional Instagram connection").font(.title3.bold())
+                        Text("Instagram handles your sign-in. The developer’s login service on Cloudflare processes the authorisation code, temporary token, network address and request information. The service code does not store login details. The app holds the token in memory and requests your media directly from Meta. The app reads the clipboard only when you tap Paste Link.")
+                        Text("Disconnect in Settings to forget the token. To revoke ongoing permission, remove the app in your Instagram account’s Apps and Websites settings. Clear History separately to remove thumbnails and post links.")
+                        Link("Meta privacy policy", destination: URL(string: "https://privacycenter.instagram.com/policy/")!)
+                    }
+                    Text("Support").font(.title3.bold())
+                    Text("For privacy or support questions, contact Hudor Visual through the support page. Do not share private files, credentials or access tokens in a public issue.")
+                    Link("Hudor Visual support", destination: URL(string: "https://github.com/hudorvis/HV-In.Instagram/issues")!)
+                }.frame(maxWidth: 600, alignment: .leading).padding(22)
+            }.navigationTitle("Privacy policy").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}

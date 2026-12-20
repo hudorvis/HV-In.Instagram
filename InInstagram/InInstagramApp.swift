@@ -31,6 +31,7 @@ struct InInstagramApp: App {
 
 struct PurchaseView: View {
     @EnvironmentObject var access: Access
+    @State private var privacy = false
     private var expired: Bool { access.status == .expired }
     var body: some View {
         ZStack {
@@ -56,6 +57,8 @@ struct PurchaseView: View {
                         UnlockButton()
                     }
                     RestoreControls()
+                    Button("Privacy policy") { privacy = true }
+                        .font(.footnote).sheet(isPresented: $privacy) { PrivacyView() }
                 }.frame(maxWidth: 415).padding(26).frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center).disabled(access.isBusy)
             }

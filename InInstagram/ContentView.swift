@@ -259,6 +259,7 @@ struct ContentView: View {
 }
 
 struct SettingsView: View {
+    @State private var privacy = false
     @ObservedObject var login: Connection
     @Binding var palette: PaletteChoice
     @Binding var awake: Bool
@@ -304,7 +305,8 @@ struct SettingsView: View {
                     RestoreControls()
                 }.disabled(access.isBusy)
                 Section {
-                    LabeledContent("In.Instagram", value: "1.0 (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))")
+                    LabeledContent("In.Instagram", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))")
+                    Button("Privacy policy") { privacy = true }.sheet(isPresented: $privacy) { PrivacyView() }
                     LabeledContent("Hudor Visual", value: "v26.12.20.01")
                 }
             }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)

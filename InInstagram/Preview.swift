@@ -59,6 +59,12 @@ struct Gallery: View {
             TabView(selection: $index) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { offset, item in
                     MediaPage(item: item, active: index == offset && full == expanded)
+                        .overlay {
+                            if item.details.kind == .photo {
+                                Color.clear.contentShape(Rectangle()).onTapGesture { full.toggle() }
+                                    .accessibilityHidden(true)
+                            }
+                        }
                         .tag(offset)
                 }
             }.tabViewStyle(.page(indexDisplayMode: .never))

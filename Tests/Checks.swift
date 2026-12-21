@@ -18,16 +18,16 @@ import Foundation
         for trial in [false, true] {
             for full in [false, true] {
                 let first = StoreOptions(status: .ready, hasTrial: trial, hasFull: full)
-                precondition(first.showsTrial && first.showsPurchase)
+                precondition(first.showsTrial && first.showsPurchase && first.showsRetry)
                 precondition(first.canStartTrial == (trial && full))
                 precondition((first.unavailableReason == nil) == (trial && full))
                 for status in [AccessStatus.expired, .trial(end)] {
                     let options = StoreOptions(status: status, hasTrial: trial, hasFull: full)
-                    precondition(options.showsPurchase && !options.showsTrial && !options.canStartTrial)
+                    precondition(options.showsPurchase && options.showsRetry && !options.showsTrial && !options.canStartTrial)
                     precondition(options.needsProducts == !full)
                 }
                 let paid = StoreOptions(status: .unlocked, hasTrial: trial, hasFull: full)
-                precondition(!paid.needsProducts && !paid.showsTrial && !paid.showsPurchase)
+                precondition(!paid.needsProducts && !paid.showsTrial && !paid.showsPurchase && !paid.showsRetry)
             }
         }
         print("Launch screens, trial boundaries and purchase visibility with missing products passed.")

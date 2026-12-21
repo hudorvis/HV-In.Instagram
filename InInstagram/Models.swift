@@ -40,6 +40,7 @@ struct StoreOptions {
 
     var showsTrial: Bool { status == .ready }
     var showsPurchase: Bool { status != .unlocked && status != .checking }
+    var showsRetry: Bool { showsPurchase }
     var canStartTrial: Bool { showsTrial && hasTrial && hasFull }
     var needsProducts: Bool { showsPurchase && (!hasFull || (showsTrial && !hasTrial)) }
 

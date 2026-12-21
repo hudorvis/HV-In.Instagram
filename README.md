@@ -1,6 +1,6 @@
 # In.Instagram
 
-Hudor Visual · iOS and iPadOS 17+ · v26.12.20.03 · 1.0
+Hudor Visual · iOS and iPadOS 17+ · v26.12.21.01 · 1.0
 
 [Setup, signing, TestFlight and submission guide](docs/Setup.md) · [Build results](https://github.com/hudorvis/HV-In.Instagram/actions) · [Support](https://github.com/hudorvis/HV-In.Instagram/issues)
 
@@ -16,4 +16,4 @@ The app offers original-file imports to Photos and copies to Files. Photos histo
 
 ## Verification
 
-GitHub Actions runs Swift policy checks, mock API and login tests, and a Release simulator build. For signing, test purchases, media acceptance checks and release prerequisites see the [full guide](docs/Setup.md). No automatic App Review submission is configured.
+GitHub Actions runs Swift policy checks, access-controller tests for unavailable pricing, timeout and restore, mock API and login tests, and a Release simulator build. For signing, test purchases, media acceptance checks and release prerequisites see the [full guide](docs/Setup.md). No automatic App Review submission is configured.

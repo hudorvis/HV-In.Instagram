@@ -1,6 +1,6 @@
 # In.Instagram setup and release guide
 
-**Hudor Visual · v26.12.20.03 · version 1.0 · iPhone and iPad · iOS 17 or later**
+**Hudor Visual · v26.12.21.01 · version 1.0 · iPhone and iPad · iOS 17 or later**
 
 For the fastest test on a Mac, follow section 1. For a real iPhone using Codemagic, complete sections 2–7. You can start with files from an Instagram export. Add section 8 for live links to your own professional posts, then complete sections 9–10 before publication.
 
@@ -192,7 +192,13 @@ Preview and save photos and videos from your own connected Instagram professiona
 
 ## Launch and purchase behaviour
 
-New users can open the main screen and Settings before activation. Selecting Import or Paste Link opens the same offer as the trial button. Media access begins after a verified trial or purchase. Active trials and paid users go straight to the app. After expiry, Purchase App and Restore Purchases remain visible. If no price appears, Purchase App first retries the lookup without charging. Once the local price appears, tap again to open Apple’s purchase confirmation. Retry App Store also refreshes missing products. Customers with an active trial can purchase early from Settings.
+New users can open the main screen and Settings before activation. Selecting Import or Paste Link opens the same offer as the trial button. Media access begins after a verified trial or purchase. Active trials and paid users go straight to the app. After expiry, Purchase App, Restore Purchases and Retry App Store stay visible. The trial control is removed. Restore works independently of the price lookup, which times out after 12 seconds. A timeout does not terminate an active, verified licence. If no price appears, Purchase App first retries the lookup without charging. Once the local price appears, tap again to open Apple’s purchase confirmation. Retry App Store also refreshes missing products. Customers with an active trial can purchase early from Settings.
+
+### Missing purchase controls or prices
+
+If the offer has no price, expand **App Store Details**. Compare the displayed IDs against **App Store Connect → Apps → In.Instagram → Monetisation → In-App Purchases → Product ID**, including every capital letter. The reference name is a separate field. The trial must be a free non-consumable and Full Access must be a paid non-consumable. If only Full Access loads, you can still buy it. The free trial requires the one-off price to be shown before activation. If neither loads, recovery controls remain available. See [Apple’s sandbox troubleshooting guide](https://developer.apple.com/documentation/technotes/tn3186-troubleshooting-in-app-purchases-availability-in-the-sandbox).
+
+For a TestFlight check, use a fresh sandbox account, activate the trial, then relaunch offline. Check that the original expiry is preserved. With an expired account, confirm the three controls are visible and no new trial is offered. With a paid account, verify a fresh installation restores access. Repeat with the device in landscape. The automated checks use controlled inputs and cannot validate the live App Store Connect catalogue.
 
 ## Troubleshooting
 

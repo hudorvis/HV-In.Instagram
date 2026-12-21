@@ -25,9 +25,9 @@ struct InInstagramApp: App {
             .task { await access.retry() }
             .task(id: access.status) { await access.monitorExpiration(for: access.status) }
             .onChange(of: phase) { _, new in
-                guard new == .active else { return }
+                guard new == .active, access.status != .checking else { return }
                 Task {
-                    if access.options.needsProducts && !access.isBusy {
+                    if access.options.needsProducts && !access.isBusy && !access.loadingPrices {
                         await access.retry()
                     } else {
                         await access.refresh()
@@ -46,31 +46,35 @@ struct PurchaseView: View {
         ZStack {
             InTheme.background.ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 22) {
+                VStack(spacing: 14) {
                     BrandLogo()
-                    Ring(symbol: expired ? "lock" : "photo.on.rectangle.angled", palette: .yellowGreen)
-                        .frame(width: 164, height: 164)
                     Text(expired ? "Your Trial Has Expired" : "14 Days of Full Access")
-                        .font(.title2.bold())
-                    Text(expired ? "Make a one-off purchase to continue. Your saved files stay in Photos or Files." : "Try all features free for 14 days. When the trial ends, you’ll need a one-off purchase to keep using the app. You won’t be charged automatically.")
-                        .foregroundStyle(.secondary)
-                    Text(Connection.origin == nil ? "This build imports your photos and videos from Files. Instagram link access is not configured." : "Link access requires your own connected Instagram Business or Creator account. You can also import your files.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                        .font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    Text(expired
+                         ? "Purchase the app once to continue. Previously saved photos and videos stay on your device."
+                         : "Try all features free for 14 days. After that, a one-off purchase is required to continue. There’s no automatic charge.")
+                        .font(.body)
                     if !expired && access.options.showsTrial {
                         Button {
                             guard let trial = access.trialProduct else { return }
                             Task { await access.purchase(trial) }
                         } label: {
-                            Text("Start 14-day Trial").frame(maxWidth: .infinity).padding(.vertical, 9)
-                        }.buttonStyle(.borderedProminent).foregroundStyle(.black).buttonBorderShape(.capsule)
-                            .disabled(!access.options.canStartTrial || access.isBusy)
+                            Text("Start 14-day Trial").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(.borderedProminent).foregroundStyle(.black).buttonBorderShape(.capsule)
+                        .disabled(!access.options.canStartTrial || access.isBusy || access.loadingPrices)
+                        .accessibilityIdentifier("access.trial")
                     }
                     UnlockButton()
                     RestoreControls()
+                    Text(Connection.origin == nil
+                         ? "This build imports from Files. Instagram links are unavailable."
+                         : "Links are limited to posts from your connected Instagram Business or Creator account.")
+                        .font(.footnote).foregroundStyle(.secondary)
                     Button("Privacy policy") { privacy = true }
                         .font(.footnote).sheet(isPresented: $privacy) { PrivacyView() }
-                }.frame(maxWidth: 415).padding(26).frame(maxWidth: .infinity)
-                    .multilineTextAlignment(.center)
+                }.frame(maxWidth: 430).padding(.horizontal, 24).padding(.vertical, 18)
+                    .frame(maxWidth: .infinity).multilineTextAlignment(.center)
             }
         }
     }
@@ -80,14 +84,19 @@ struct UnlockButton: View {
     @EnvironmentObject var access: Access
     var body: some View {
         if access.options.showsPurchase {
-            let title = access.fullProduct.map { "Purchase App · " + $0.displayPrice } ?? "Purchase App"
             Button { Task { await access.purchaseFullAccess() } } label: {
-                Label(title, systemImage: "lock.open")
-                    .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 9)
-            }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                .tint(PaletteChoice.yellowGreen.right).foregroundStyle(.black)
-                .disabled(access.isBusy)
-                .accessibilityHint(access.fullProduct == nil ? "Check the App Store price again" : "One-time purchase for permanent access")
+                VStack(spacing: 2) {
+                    Text("Purchase App").font(.headline)
+                    if let price = access.fullProduct?.displayPrice {
+                        Text("One-off payment · " + price).font(.subheadline)
+                    }
+                }.frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+            .tint(PaletteChoice.yellowGreen.right).foregroundStyle(.black)
+            .disabled(access.isBusy || access.loadingPrices)
+            .accessibilityIdentifier("access.purchase")
+            .accessibilityHint(access.fullProduct == nil ? "Check the App Store price again" : "One-time purchase for permanent access")
         }
     }
 }
@@ -96,12 +105,32 @@ struct RestoreControls: View {
     @EnvironmentObject var access: Access
     var body: some View {
         Button("Restore Purchases") { Task { await access.restore() } }
-            .disabled(access.isBusy)
-        if access.isBusy {
-            ProgressView("Contacting the App Store…")
-        } else if let reason = access.options.unavailableReason {
-            Text(reason).font(.footnote).foregroundStyle(.secondary)
+            .buttonStyle(.borderless).disabled(access.isBusy)
+            .frame(minHeight: 36).accessibilityIdentifier("access.restore")
+        if access.options.showsRetry {
             Button("Retry App Store") { Task { await access.retry() } }
+                .buttonStyle(.borderless).disabled(access.isBusy)
+                .frame(minHeight: 36).accessibilityIdentifier("access.retry")
+        }
+        if access.isBusy || access.loadingPrices {
+            ProgressView(access.isBusy ? "Contacting the App Store…" : "Checking App Store prices…")
+                .font(.footnote)
+        } else if let reason = access.priceIssue ?? access.options.unavailableReason {
+            Text(reason).font(.footnote).foregroundStyle(.secondary)
+            if access.options.needsProducts {
+                DisclosureGroup("App Store Details") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        if access.options.showsTrial {
+                            Text("Trial · " + (access.trialProduct == nil ? "Unavailable" : "Available"))
+                            Text(Access.trialID).font(.caption.monospaced())
+                        }
+                        Text("Full Access · " + (access.fullProduct == nil ? "Unavailable" : "Available"))
+                        Text(Access.fullID).font(.caption.monospaced())
+                    }
+                    .multilineTextAlignment(.leading).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8)
+                }.font(.footnote).foregroundStyle(.secondary)
+            }
         }
         if let message = access.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
     }

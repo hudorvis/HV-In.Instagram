@@ -19,7 +19,7 @@ workflows:
       - name: Confirm In.Instagram source revision
         script: |
           set -e
-          echo "Expected revision: In.Instagram v26.12.20.03"
+          echo "Expected revision: In.Instagram v26.12.21.01"
           test -f "$CM_BUILD_DIR/InInstagram/ContentView.swift"
           test -f "$CM_BUILD_DIR/InInstagram/PrivacyInfo.xcprivacy"
           test -d "$CM_BUILD_DIR/InInstagram.xcodeproj"
@@ -30,6 +30,8 @@ workflows:
           set -eu
           xcrun --sdk macosx swiftc InInstagram/Models.swift InInstagram/InstagramAPI.swift Tests/Checks.swift -o "$TMPDIR/ininstagram-checks"
           "$TMPDIR/ininstagram-checks"
+      - name: Check product IDs, expiry and restoration
+        script: bash Tests/check-store.sh
       - name: Configure optional Meta login
         script: |
           set -eu

@@ -128,7 +128,7 @@ struct ContentView: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .keyboardType(.URL).submitLabel(.go).focused($typing).onSubmit { load() }
                     if !link.isEmpty {
-                        Button(action: discardSelection) label: { Image(systemName: "xmark.circle.fill") }
+                        Button(action: discardSelection) { Image(systemName: "xmark.circle.fill") }
                             .accessibilityLabel("Clear link").tint(Color.secondary)
                         Button("Load", action: load)
                     }
@@ -394,7 +394,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("In.Instagram", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))")
                     Button("Privacy policy") { privacy = true }.sheet(isPresented: $privacy) { PrivacyView() }
-                    LabeledContent("Hudor Visual", value: "v26.12.27.01")
+                    LabeledContent("Hudor Visual", value: "v26.12.27.02")
                 }
             }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }

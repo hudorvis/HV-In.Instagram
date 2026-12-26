@@ -8,6 +8,8 @@ final class Connection: NSObject, ObservableObject, ASWebAuthenticationPresentat
     @Published private(set) var busy = false
     @Published var error: String?
     private var session: ASWebAuthenticationSession?
+    private var attempt: UUID?
+    private var exchange: Task<Void, Never>?
     private var anchor: UIWindow?
     static var origin: URL? {
         guard let value = Bundle.main.object(forInfoDictionaryKey: "HVLoginOrigin") as? String,
@@ -20,6 +22,10 @@ final class Connection: NSObject, ObservableObject, ASWebAuthenticationPresentat
     }
 
     func disconnect() {
+        attempt = nil
+        exchange?.cancel()
+        exchange = nil
+        busy = false
         session?.cancel()
         session = nil
         anchor = nil
@@ -35,35 +41,52 @@ final class Connection: NSObject, ObservableObject, ASWebAuthenticationPresentat
         anchor = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first(where: { $0.activationState == .foregroundActive })?.keyWindow
         guard anchor != nil else { error = "Open the app and retry sign-in."; return }
+        let id = UUID()
+        attempt = id
         busy = true
         error = nil
         let browser = ASWebAuthenticationSession(url: start, callbackURLScheme: "au.h-v.in.instagram") { [weak self] url, _ in
             Task { @MainActor in
-                guard let self else { return }
-                defer { self.busy = false; self.session = nil; self.anchor = nil }
-                guard let url, url.host == "login",
+                guard let self, self.attempt == id else { return }
+                self.session = nil
+                self.anchor = nil
+                guard let url, url.scheme == "au.h-v.in.instagram", url.host == "login",
+                      url.user == nil, url.password == nil, url.port == nil, url.path.isEmpty,
                       let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
                       let code = query.first(where: { $0.name == "code" })?.value,
                       let proof = query.first(where: { $0.name == "proof" })?.value,
                       let state = query.first(where: { $0.name == "state" })?.value,
                       state.hasPrefix(challenge + ".") else {
+                    self.attempt = nil
+                    self.busy = false
                     self.error = "Sign-in cancelled or not authorised."
                     return
                 }
-                do {
-                    var request = URLRequest(url: origin.appendingPathComponent("exchange"))
-                    request.httpMethod = "POST"
-                    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                    request.httpBody = try JSONEncoder().encode(["code":code, "verifier":verifier, "state":state, "proof":proof])
-                    let (data, response) = try await InstagramAPI.session.data(for: request)
-                    struct Reply: Decodable { let access_token: String }
-                    guard (response as? HTTPURLResponse)?.statusCode == 200,
-                          let reply = try? JSONDecoder().decode(Reply.self, from: data), !reply.access_token.isEmpty else {
-                        throw Notice("Sign-in failed.")
+                self.exchange = Task { [weak self] in
+                    defer {
+                        if self?.attempt == id {
+                            self?.exchange = nil
+                            self?.attempt = nil
+                            self?.busy = false
+                        }
                     }
-                    self.token = reply.access_token
-                } catch {
-                    self.error = "Instagram sign-in failed. Check the account permissions and try again."
+                    do {
+                        var request = URLRequest(url: origin.appendingPathComponent("exchange"))
+                        request.httpMethod = "POST"
+                        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                        request.httpBody = try JSONEncoder().encode(["code":code, "verifier":verifier, "state":state, "proof":proof])
+                        let (data, response) = try await InstagramAPI.session.data(for: request)
+                        struct Reply: Decodable { let access_token: String }
+                        guard (response as? HTTPURLResponse)?.statusCode == 200,
+                              let reply = try? JSONDecoder().decode(Reply.self, from: data), !reply.access_token.isEmpty else {
+                            throw Notice("Sign-in failed.")
+                        }
+                        guard self?.attempt == id, !Task.isCancelled else { return }
+                        self?.token = reply.access_token
+                    } catch {
+                        guard self?.attempt == id, !Task.isCancelled else { return }
+                        self?.error = "Instagram sign-in failed. Check the account permissions and try again."
+                    }
                 }
             }
         }
@@ -71,9 +94,7 @@ final class Connection: NSObject, ObservableObject, ASWebAuthenticationPresentat
         browser.presentationContextProvider = self
         session = browser
         if !browser.start() {
-            session = nil
-            anchor = nil
-            busy = false
+            disconnect()
             error = "Couldn’t open Instagram sign-in."
         }
     }

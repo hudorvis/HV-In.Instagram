@@ -17,6 +17,8 @@ jobs:
         run: |
           xcrun --sdk macosx swiftc InInstagram/Models.swift InInstagram/InstagramAPI.swift Tests/Checks.swift -o "$RUNNER_TEMP/check"
           "$RUNNER_TEMP/check"
+      - name: Verify original media bytes and EXIF display orientation
+        run: bash Tests/check-media.sh
       - name: Test StoreKit controller with missing and slow products
         run: bash Tests/check-store.sh
       - name: Verify login callback and token exchange with mock data

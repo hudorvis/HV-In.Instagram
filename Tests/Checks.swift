@@ -40,7 +40,7 @@ import Foundation
         precondition(AccessStatus.resolve(unlocked: true, start: nil, now: t) == .unlocked)
         precondition(PostLink("https://www.instagram.com/user/reel/Ab_c-9/?igsh=track")?.url.absoluteString == "https://www.instagram.com/reel/Ab_c-9/")
         precondition(PostLink("https://instagram.com/p/Ab_c-9/")?.code == "Ab_c-9")
-        for bad in ["https://instagram.com.evil.org/p/A", "https://instagram.com@evil.org/p/B", "https://instagram.com/stories/user/5", "http://instagram.com/p/B", "https://instagram.com/p/"] {
+        for bad in ["https://instagram.com.evil.org/p/A", "https://instagram.com@evil.org/p/B", "https://instagram.com/stories/user/5", "http://instagram.com/p/B", "https://instagram.com/p/", "https://instagram.com/share/reel/ABC", "https://instagram.com/a%20b/p/ABC"] {
             precondition(PostLink(bad) == nil)
         }
         let d = Details(kind: .photo, width: 1080, height: 1350, bytes: 9, format: "JPEG", duration: nil, fps: nil)
@@ -74,6 +74,17 @@ import Foundation
                 preconditionFailure("Untrusted media URL")
             } catch is Notice {}
         }
+        do {
+            _ = try await InstagramAPI.resolve(post) { path, _, _ in
+                if path == "me/media" {
+                    return GraphPage(data: [.init(id: "12", permalink: post.url.absoluteString,
+                                                  media_type: "CAROUSEL_ALBUM", media_url: nil)], paging: nil)
+                }
+                return GraphPage(data: [.init(id: "10", permalink: nil, media_type: "IMAGE", media_url: photo)],
+                                 paging: paging)
+            }
+            preconditionFailure("Repeated child cursor should reject an incomplete carousel")
+        } catch is Notice {}
         print("Carousel order, page cursors and CDN restrictions passed.")
         print("Trial, restore-date policy, links, geometry, filters and duplicates passed.")
     }

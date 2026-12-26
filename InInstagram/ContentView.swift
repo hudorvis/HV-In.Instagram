@@ -52,27 +52,29 @@ struct ContentView: View {
         }
         .background(InTheme.background.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.18), value: page)
-        .onChange(of: link) { _, newValue in
-            if !loadedLink.isEmpty && newValue != loadedLink && !media.busy {
-                loadedLink = ""
-                if !media.items.isEmpty { media.clearPreview() }
+        .onChange(of: login.token) { old, new in
+            if old != nil && new != old && !loadedLink.isEmpty {
+                discardSelection()
             }
         }
         .onChange(of: filter) { _, _ in index = 0 }
         .onChange(of: awake, initial: true) { _, _ in updateSleep() }
         .onChange(of: phase) { _, _ in updateSleep() }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            if !access.status.allowed {
+                discardSelection()
+                login.disconnect()
+            }
+        }
         .sheet(isPresented: $showOffer) {
             TrialSheet()
         }
         .onChange(of: access.status) { _, status in
             if status != .ready { showOffer = false }
             if status == .ready {
-                full = false
-                media.stop()
-                media.clearPreview()
+                discardSelection()
                 login.disconnect()
-                link = ""
             }
         }
         .sheet(isPresented: $settings) {
@@ -90,7 +92,7 @@ struct ContentView: View {
                 media.message = "Couldn’t open the selected files."
             }
         }
-        .sheet(isPresented: $media.showExport) {
+        .sheet(isPresented: $media.showExport, onDismiss: { media.exporting = [] }) {
             FileExport(urls: media.exporting) { count in
                 media.showExport = false
                 media.message = count > 0 ? "Exported to Files." : nil
@@ -122,11 +124,11 @@ struct ContentView: View {
             if page == .download && hasLinks {
                 HStack {
                     Image(systemName: "link").foregroundStyle(.secondary)
-                    TextField("Your Instagram post or Reel", text: $link)
+                    TextField("Your Instagram post or Reel", text: Binding(get: { link }, set: editLink))
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .keyboardType(.URL).submitLabel(.go).focused($typing).onSubmit { load() }
                     if !link.isEmpty {
-                        Button { link = ""; media.clearPreview() } label: { Image(systemName: "xmark.circle.fill") }
+                        Button(action: discardSelection) label: { Image(systemName: "xmark.circle.fill") }
                             .accessibilityLabel("Clear link").tint(Color.secondary)
                         Button("Load", action: load)
                     }
@@ -216,6 +218,23 @@ struct ContentView: View {
         showOffer = true
     }
 
+    private func discardSelection() {
+        full = false
+        index = 0
+        loadedLink = ""
+        link = ""
+        media.clearPreview()
+    }
+
+    private func editLink(_ value: String) {
+        guard !media.busy else { return }
+        if value != loadedLink && (!media.items.isEmpty || !loadedLink.isEmpty) {
+            discardSelection()
+        }
+        link = value
+        media.message = nil
+    }
+
     private func load() {
         typing = false
         guard !media.busy else { return }
@@ -241,7 +260,7 @@ struct ContentView: View {
             media.message = "Copy a post link first."
             return
         }
-        link = pasted
+        editLink(pasted)
         load()
     }
 
@@ -252,6 +271,9 @@ struct ContentView: View {
                 if let message = access.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
             }.padding(.vertical, 10)
         } else if page == .history {
+            if let issue = media.historyIssue {
+                Text(issue).font(.footnote).foregroundStyle(.secondary)
+            }
             Button("Clear History", systemImage: "trash", role: .destructive) { clearing = true }
                 .disabled(media.records.isEmpty).padding(.vertical, 10)
         } else {
@@ -267,7 +289,7 @@ struct ContentView: View {
                             Button("Save All (\(visible.count))") { save(visible) }.tint(palette.right)
                             Spacer()
                         }
-                        Button("Clear", systemImage: "xmark") { media.clearPreview(); link = ""; index = 0 }
+                        Button("Clear", systemImage: "xmark", action: discardSelection)
                     }.font(.footnote).padding(.horizontal, 8)
                 }
                 HStack(spacing: 0) {
@@ -334,8 +356,10 @@ struct SettingsView: View {
                         if login.token != nil {
                             Button("Disconnect", role: .destructive) { login.disconnect() }
                             .buttonStyle(.borderless)
+                        } else if login.busy {
+                            Button("Cancel Sign-in") { login.disconnect() }
                         } else {
-                            Button("Connect Instagram") { login.connect() }.disabled(login.busy)
+                            Button("Connect Instagram") { login.connect() }
                         }
                         if let message = login.error { Text(message).foregroundStyle(.secondary) }
                         Text("Use a Business or Creator account for your own posts. The login service exchanges your sign-in code. The app keeps the temporary access token in memory for this session.")
@@ -370,7 +394,7 @@ struct SettingsView: View {
                 Section {
                     LabeledContent("In.Instagram", value: "\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "–"))")
                     Button("Privacy policy") { privacy = true }.sheet(isPresented: $privacy) { PrivacyView() }
-                    LabeledContent("Hudor Visual", value: "v26.12.21.01")
+                    LabeledContent("Hudor Visual", value: "v26.12.27.01")
                 }
             }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Done") { dismiss() } }

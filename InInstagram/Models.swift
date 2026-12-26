@@ -69,6 +69,8 @@ struct PostLink: Equatable {
               url.user == nil, url.password == nil, url.port == nil else { return nil }
         let parts = url.path.split(separator: "/").map(String.init)
         guard (2...3).contains(parts.count),
+              parts.count == 2 || (parts[0].lowercased() != "share" &&
+                  parts[0].range(of: #"^[A-Za-z0-9_.]{1,30}$"#, options: .regularExpression) != nil),
               ["p", "reel", "reels", "tv"].contains(parts[parts.count-2]),
               let value = parts.last,
               value.range(of: "^[a-zA-Z0-9_-]{1,64}$", options: .regularExpression) != nil,
@@ -113,9 +115,8 @@ struct Details: Codable {
     }
     var info: String {
         var parts = [format, ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)]
-        if let duration, duration.isFinite {
-            let s = Int(duration.rounded())
-            parts.append(String(format: "%d:%02d", s / 60, s % 60))
+        if let duration, duration >= 0, let s = Int(exactly: duration.rounded()) {
+            parts.append("\(s / 60)" + String(format: ":%02d", s % 60))
         }
         if let fps, fps > 0 { parts.append(String(format: "%.2f fps", fps)) }
         return parts.joined(separator: "  ·  ")

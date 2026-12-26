@@ -1,6 +1,6 @@
 # In.Instagram setup and release guide
 
-**Hudor Visual · v26.12.21.01 · version 1.0 · iPhone and iPad · iOS 17 or later**
+**Hudor Visual · v26.12.27.01 · version 1.0 · iPhone and iPad · iOS 17 or later**
 
 For the fastest test on a Mac, follow section 1. For a real iPhone using Codemagic, complete sections 2–7. You can start with files from an Instagram export. Add section 8 for live links to your own professional posts, then complete sections 9–10 before publication.
 
@@ -97,6 +97,8 @@ open InInstagram.xcodeproj
 
 ## 7. Verify the first device build
 
+The automated checks run the media reader against portrait, landscape, square and EXIF-rotated JPEGs plus a rotated H.264 file. They compare the staged data byte for byte. Check the final Photos and Files destinations separately on a device.
+
 Open **In.Instagram-Media-Tests.zip** in the Files app to extract it. Choose the four media files, omitting Checksums.txt. On the Files-only build choose **Import**. On the connected build choose **Import from Files**. You can also select up to 50 individual photos and videos from an extracted Instagram export.
 
 | Test | Expected result |
@@ -111,6 +113,8 @@ Open **In.Instagram-Media-Tests.zip** in the Files app to extract it. Choose the
 | Files | Export to a new folder. Compare SHA-256 values with Checksums.txt using the command below. Filenames may differ. The hashes should match. |
 | History | Confirm Photos saves have thumbnails and dates. Clear History, then confirm the original items remain in Photos. Files exports have no history entry. |
 | Licence | Confirm a trial, record the expiry, delete and reinstall via TestFlight with the same account, and check the expiry is unchanged. Restore Purchases if needed. Purchase Full Access during the trial and retest after reinstall. |
+| Switching sources | On a connected build, import from Files, then paste an invalid link. Verify the previous preview clears and Save is unavailable. Disconnect during a post load and confirm the old account’s preview cannot reappear. |
+| Cancel sign-in | Cancel the connection in Settings. A late reply must leave Connect Instagram available. |
 | Expiry | Use a separate trial-only account for the full 14-day check. Verify the paywall appears at expiry, Restore works, and no automatic payment occurred. The Swift checks exercise the expiry boundary immediately. |
 
 On a Mac, open Terminal in a folder containing only the exported test originals and run:
@@ -195,6 +199,8 @@ Preview and save photos and videos from your own connected Instagram professiona
 New users can open the main screen and Settings before activation. Selecting Import or Paste Link opens the same offer as the trial button. Media access begins after a verified trial or purchase. Active trials and paid users go straight to the app. After expiry, Purchase App, Restore Purchases and Retry App Store stay visible. The trial control is removed. Restore works independently of the price lookup, which times out after 12 seconds. A timeout does not terminate an active, verified licence. If no price appears, Purchase App first retries the lookup without charging. Once the local price appears, tap again to open Apple’s purchase confirmation. Retry App Store also refreshes missing products. Customers with an active trial can purchase early from Settings.
 
 ### Missing purchase controls or prices
+
+The initial entitlement check has a separate 12-second timeout. When it times out or a licence cannot be verified, **Check App Store Access** provides **Restore Purchases** and **Retry App Store**. A failed initial check does not start or expire a trial. A later failed check retains an already verified licence within its existing time limit. Checkout waits until verification succeeds. A late read started before a verified purchase cannot overwrite that purchase.
 
 If the offer has no price, expand **App Store Details**. Compare the displayed IDs against **App Store Connect → Apps → In.Instagram → Monetisation → In-App Purchases → Product ID**, including every capital letter. The reference name is a separate field. The trial must be a free non-consumable and Full Access must be a paid non-consumable. If only Full Access loads, you can still buy it. The free trial requires the one-off price to be shown before activation. If neither loads, recovery controls remain available. See [Apple’s sandbox troubleshooting guide](https://developer.apple.com/documentation/technotes/tn3186-troubleshooting-in-app-purchases-availability-in-the-sandbox).
 

@@ -4,13 +4,20 @@ import CryptoKit
 import AVFoundation
 import ImageIO
 import UniformTypeIdentifiers
-import UIKit
 import SwiftUI
 
 actor MediaReader {
     private let fm = FileManager.default
-    private let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("InMedia", isDirectory: true)
-    init() { try? FileManager.default.removeItem(at: scratch) }
+    // Clear leftovers once per process. A new screen must never delete files
+    // held by a previous reader while Photos is still copying them.
+    private static let root: URL = {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("InMedia", isDirectory: true)
+        try? FileManager.default.removeItem(at: url)
+        return url
+    }()
+    private let scratch = MediaReader.root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+
+    deinit { try? FileManager.default.removeItem(at: scratch) }
 
     func reset() { try? fm.removeItem(at: scratch) }
 
@@ -78,9 +85,14 @@ actor MediaReader {
             let size = try await track.load(.naturalSize)
             let transform = try await track.load(.preferredTransform)
             let bounds = CGRect(origin: .zero, size: size).applying(transform)
-            w = Int(bounds.width.rounded())
-            h = Int(bounds.height.rounded())
-            fps = Double(try await track.load(.nominalFrameRate))
+            guard let width = Int(exactly: bounds.width.rounded()),
+                  let height = Int(exactly: bounds.height.rounded()) else {
+                throw Notice("Invalid video dimensions.")
+            }
+            w = width
+            h = height
+            let rate = Double(try await track.load(.nominalFrameRate))
+            fps = rate.isFinite && rate > 0 ? rate : nil
             let time = try await asset.load(.duration)
             guard time.seconds.isFinite, time.seconds > 0 else { throw Notice("Unsupported video duration.") }
             duration = time.seconds
@@ -93,8 +105,16 @@ actor MediaReader {
         }
         guard w > 0, h > 0 else { throw Notice("Invalid file dimensions.") }
         let details = Details(kind: kind, width: w, height: h, bytes: bytes, format: ext.uppercased(), duration: duration, fps: fps)
-        let preview = thumbnail.flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.78) }
+        try Task.checkCancellation()
+        let preview = thumbnail.flatMap(Self.jpegPreview)
         return Item(file: file, fingerprint: key, details: details, preview: preview, source: link)
+    }
+
+    private static func jpegPreview(_ image: CGImage) -> Data? {
+        let buffer = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(buffer, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.78] as CFDictionary)
+        return CGImageDestinationFinalize(destination) ? buffer as Data : nil
     }
 
     // Only the on-screen preview and history thumbnail are downsampled.
@@ -107,19 +127,22 @@ actor MediaReader {
     }
 }
 
+#if os(iOS)
 @MainActor
 final class MediaStore: ObservableObject {
     @Published var items = [Item]()
     @Published var records = [Record]()
     @Published var progress: String?
     @Published var message: String?
+    @Published var historyIssue: String?
     @Published var saving = false
     @Published var exporting: [URL] = []
     @Published var showExport = false
-    private let reader = MediaReader()
+    private var reader = MediaReader()
+    private var discardAfterSaving = false
     private var job: Task<Void, Never>?
     private let history = URL.applicationSupportDirectory.appendingPathComponent("history.json")
-    var busy: Bool { progress != nil || saving }
+    var busy: Bool { progress != nil || saving || showExport }
 
     init() {
         if let data = try? Data(contentsOf: history) {
@@ -130,24 +153,27 @@ final class MediaStore: ObservableObject {
     func stop() { job?.cancel() }
 
     func clearPreview() {
-        guard !busy else { return }
+        stop()
+        showExport = false
         items = []
         exporting = []
         message = nil
-        progress = "Clearing preview…"
-        Task { await reader.reset(); progress = nil }
+        if saving {
+            discardAfterSaving = true
+        } else if job == nil {
+            reader = MediaReader()
+        }
     }
 
     func load(files: [URL] = [], link: PostLink? = nil, token: String? = nil) {
         guard !busy else { return }
+        clearPreview()
         guard files.count <= 50 else { message = "Choose up to 50 items at a time."; return }
         progress = "Preparing media…"
-        items = []
-        message = nil
         job = Task {
             defer { progress = nil; job = nil }
-            await reader.reset()
             do {
+                try Task.checkCancellation()
                 var urls = files
                 if let link, let token {
                     progress = "Finding your post…"
@@ -170,22 +196,32 @@ final class MediaStore: ObservableObject {
         }
     }
 
-    func persist() {
+    @discardableResult
+    func persist() -> Bool {
+        historyIssue = nil
         do {
             try FileManager.default.createDirectory(at: history.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(records).write(to: history, options: [.atomic, .completeFileProtection])
             var url = history
             var flags = URLResourceValues()
             flags.isExcludedFromBackup = true
-            try url.setResourceValues(flags)
+            do { try url.setResourceValues(flags) } catch {
+                historyIssue = "History was saved but could not be excluded from backup."
+                message = historyIssue
+            }
+            return true
         } catch {
-            message = "Photos are unaffected, but local history couldn’t be updated."
+            historyIssue = "Photos are unaffected, but local history couldn’t be updated."
+            message = historyIssue
+            return false
         }
     }
 
     func clearHistory() {
+        let previous = records
         records.removeAll()
-        persist()
+        message = nil
+        if !persist() { records = previous }
     }
 
     func save(_ chosen: [Item], toFiles: Bool, access: Access) {
@@ -200,13 +236,19 @@ final class MediaStore: ObservableObject {
         saving = true
         message = nil
         Task {
-            defer { saving = false }
+            defer {
+                saving = false
+                if discardAfterSaving {
+                    discardAfterSaving = false
+                    clearPreview()
+                }
+            }
             let permission = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
             guard permission == .authorized || permission == .limited else {
                 message = "Allow Add Photos Only in iOS Settings, or choose Files in the app’s settings."
                 return
             }
-            guard access.status.allowed else { return }
+            guard access.status.allowed, !discardAfterSaving else { return }
             do {
                 try await PHPhotoLibrary.shared().performChanges {
                     for item in batch {
@@ -225,4 +267,4 @@ final class MediaStore: ObservableObject {
         }
     }
 }
-
+#endif
